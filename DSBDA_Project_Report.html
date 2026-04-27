@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSBDA Mini Project Report — Twitter Sentiment Analysis</title>
+    <style>
+        /* ───── Print & Page Setup ───── */
+        @page {
+            size: A4;
+            margin: 20mm 18mm 20mm 18mm;
+        }
+
+        @media print {
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .page-break {
+                page-break-before: always;
+            }
+
+            .no-break {
+                page-break-inside: avoid;
+            }
+        }
+
+        /* ───── Base ───── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-size: 12pt;
+            line-height: 1.7;
+            color: #1a1a1a;
+            background: #fff;
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 15mm 18mm;
+        }
+
+        /* ───── Cover Page ───── */
+        .cover {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 90vh;
+            text-align: center;
+            border: 3px double #1a1a1a;
+            padding: 40px 30px;
+            margin-bottom: 20px;
+        }
+
+        .cover .institute {
+            font-size: 16pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .cover .department {
+            font-size: 11pt;
+            margin-bottom: 40px;
+            color: #444;
+        }
+
+        .cover .report-label {
+            font-size: 12pt;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .cover .title {
+            font-size: 22pt;
+            font-weight: bold;
+            color: #0d47a1;
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .cover .subtitle {
+            font-size: 13pt;
+            color: #333;
+            margin-bottom: 50px;
+        }
+
+        .cover .meta-table {
+            text-align: left;
+            font-size: 12pt;
+            border-collapse: collapse;
+            margin-bottom: 50px;
+        }
+
+        .cover .meta-table td {
+            padding: 6px 14px;
+        }
+
+        .cover .meta-table td:first-child {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .cover .year {
+            font-size: 13pt;
+            font-weight: bold;
+            color: #555;
+        }
+
+        /* ───── Headings ───── */
+        h1 {
+            font-size: 18pt;
+            color: #0d47a1;
+            border-bottom: 2.5px solid #0d47a1;
+            padding-bottom: 6px;
+            margin: 30px 0 14px 0;
+        }
+
+        h2 {
+            font-size: 14pt;
+            color: #1565c0;
+            margin: 22px 0 10px 0;
+        }
+
+        h3 {
+            font-size: 12pt;
+            color: #1976d2;
+            margin: 14px 0 8px 0;
+        }
+
+        /* ───── Paragraphs & Lists ───── */
+        p {
+            margin-bottom: 10px;
+            text-align: justify;
+        }
+
+        ul,
+        ol {
+            margin: 8px 0 12px 28px;
+        }
+
+        li {
+            margin-bottom: 5px;
+        }
+
+        /* ───── Tables ───── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0 18px 0;
+            font-size: 11pt;
+        }
+
+        th,
+        td {
+            border: 1px solid #bbb;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #e3f2fd;
+            font-weight: bold;
+            color: #0d47a1;
+        }
+
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+
+        .results-table th {
+            text-align: center;
+        }
+
+        .results-table td:not(:first-child) {
+            text-align: center;
+        }
+
+        .best-row {
+            background: #c8e6c9 !important;
+            font-weight: bold;
+        }
+
+        /* ───── Figures ───── */
+        .figure {
+            text-align: center;
+            margin: 18px 0;
+        }
+
+        .figure img {
+            max-width: 100%;
+            max-height: 340px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .figure-caption {
+            font-size: 10pt;
+            color: #555;
+            margin-top: 6px;
+            font-style: italic;
+        }
+
+        .figure-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin: 14px 0;
+        }
+
+        .figure-grid .figure img {
+            max-height: 240px;
+        }
+
+        .figure-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin: 14px 0;
+        }
+
+        .figure-grid-3 .figure img {
+            max-height: 200px;
+        }
+
+        /* ───── Code ───── */
+        code {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background: #f0f4f8;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 10.5pt;
+        }
+
+        /* ───── Table of Contents ───── */
+        .toc {
+            margin: 20px 0;
+            padding: 20px 30px;
+            background: #fafafa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .toc h2 {
+            text-align: center;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 8px;
+            margin-bottom: 14px;
+        }
+
+        .toc ol {
+            list-style: none;
+            counter-reset: toc-counter;
+            margin-left: 0;
+        }
+
+        .toc ol li {
+            counter-increment: toc-counter;
+            padding: 4px 0;
+            font-size: 11.5pt;
+        }
+
+        .toc ol li::before {
+            content: counter(toc-counter) ". ";
+            font-weight: bold;
+            color: #0d47a1;
+        }
+
+        /* ───── Architecture Flow ───── */
+        .arch-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 16px 0;
+            font-size: 10.5pt;
+        }
+
+        .arch-box {
+            background: #e3f2fd;
+            border: 1.5px solid #90caf9;
+            border-radius: 6px;
+            padding: 10px 16px;
+            text-align: center;
+            font-weight: bold;
+            color: #0d47a1;
+            min-width: 130px;
+        }
+
+        .arch-arrow {
+            font-size: 18pt;
+            color: #1565c0;
+        }
+
+        /* ───── Confusion Matrix ───── */
+        .cm-container {
+            text-align: center;
+            margin: 14px 0;
+        }
+
+        .cm-container img {
+            max-width: 100%;
+            max-height: 300px;
+        }
+
+        /* ───── References ───── */
+        .ref-list {
+            margin-left: 20px;
+        }
+
+        .ref-list li {
+            margin-bottom: 6px;
+            font-size: 11pt;
+        }
+
+        /* ───── Separator ───── */
+        hr {
+            border: none;
+            border-top: 1px solid #ccc;
+            margin: 20px 0;
+        }
+
+        /* Header/Footer for print */
+        .print-footer {
+            text-align: center;
+            font-size: 9pt;
+            color: #888;
+            margin-top: 40px;
+            border-top: 1px solid #ddd;
+            padding-top: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══════════════════════ COVER PAGE ═══════════════════════ -->
+    <div class="cover">
+        <div class="institute">International Institute of Information Technology</div>
+        <div class="department">Department of Data Science &amp; Big Data Analytics</div>
+
+        <hr style="width:60%; margin: 20px auto; border-top: 1.5px solid #999;">
+
+        <div class="report-label">Mini Project Report</div>
+        <div class="title">AI-Based Twitter Sentiment<br>Analysis System</div>
+        <div class="subtitle">Using Machine Learning &amp; Natural Language Processing</div>
+
+        <table class="meta-table">
+            <tr>
+                <td>Student Name:</td>
+                <td>Ajit Kolhatkar</td>
+            </tr>
+            <tr>
+                <td>Roll Number:</td>
+                <td>TIB29</td>
+            </tr>
+            <tr>
+                <td>Subject:</td>
+                <td>Data Science and Big Data Analytics (DSBDA)</td>
+            </tr>
+            <tr>
+                <td>Institute:</td>
+                <td>International Institute of Information Technology</td>
+            </tr>
+        </table>
+
+        <div class="year">Academic Year 2025–2026</div>
+    </div>
+
+    <!-- ═══════════════════════ TABLE OF CONTENTS ═══════════════════════ -->
+    <div class="page-break"></div>
+
+    <div class="toc">
+        <h2>Table of Contents</h2>
+        <ol>
+            <li>Abstract</li>
+            <li>Problem Statement</li>
+            <li>Objectives</li>
+            <li>Dataset Description</li>
+            <li>System Architecture</li>
+            <li>Data Preprocessing</li>
+            <li>Exploratory Data Analysis (EDA)</li>
+            <li>Model Building</li>
+            <li>Model Evaluation &amp; Results</li>
+            <li>Dashboard Features</li>
+            <li>Results &amp; Discussion</li>
+            <li>Conclusion</li>
+            <li>Future Scope</li>
+            <li>References</li>
+            <li>Code &amp; Visualization Structure</li>
+        </ol>
+    </div>
+
+    <!-- ═══════════════════════ 1. ABSTRACT ═══════════════════════ -->
+    <div class="page-break"></div>
+
+    <h1>1. Abstract</h1>
+    <p>
+        This project focuses on analyzing the sentiment of tweets using machine learning and Natural Language Processing
+        (NLP) techniques. The system analyzes Twitter content directed at US airlines and classifies it as
+        <strong>positive</strong>, <strong>negative</strong>, or <strong>neutral</strong>. TF-IDF (Term
+        Frequency-Inverse Document Frequency) Vectorization is used to convert textual data into numerical form, and
+        multiple algorithms—Logistic Regression, Naive Bayes, and Support Vector Machines (SVM)—are evaluated for
+        classification. A user-friendly, 3-tab interactive dashboard is developed using Streamlit to enhance
+        interaction, providing real-time sentiment prediction and extensive exploratory data analysis. The system
+        demonstrates an end-to-end data pipeline from text preprocessing to model deployment in real-world applications.
+    </p>
+
+    <!-- ═══════════════════════ 2. PROBLEM STATEMENT ═══════════════════════ -->
+    <h1>2. Problem Statement</h1>
+    <p>
+        Customer feedback spreads rapidly through digital platforms like Twitter, making it crucial for businesses such
+        as airlines to monitor public sentiment. Identifying and categorizing the sentiment of noisy, unstructured tweet
+        data manually is difficult and time-consuming. Therefore, there is a need for an automated NLP system that can
+        process raw text, remove noise, and accurately classify the underlying sentiment to help businesses respond to
+        customer needs and misinformation effectively.
+    </p>
+
+    <!-- ═══════════════════════ 3. OBJECTIVES ═══════════════════════ -->
+    <h1>3. Objectives</h1>
+    <ol type="a">
+        <li>To implement an end-to-end NLP pipeline for text preprocessing and sentiment classification.</li>
+        <li>To convert textual data into numerical features using TF-IDF.</li>
+        <li>To perform comprehensive Exploratory Data Analysis (EDA) with visualizations.</li>
+        <li>To evaluate and compare the performance of Logistic Regression, Naive Bayes, and SVM models.</li>
+        <li>To develop an interactive web application dashboard using Streamlit.</li>
+    </ol>
+
+    <!-- ═══════════════════════ 4. DATASET DESCRIPTION ═══════════════════════ -->
+    <h1>4. Dataset Description</h1>
+
+    <table>
+        <tr>
+            <th>Attribute</th>
+            <th>Details</th>
+        </tr>
+        <tr>
+            <td><strong>Dataset Source</strong></td>
+            <td>Twitter US Airline Sentiment (Kaggle / Hugging Face)</td>
+        </tr>
+        <tr>
+            <td><strong>Dataset Size</strong></td>
+            <td>Approximately 14,000 tweets</td>
+        </tr>
+        <tr>
+            <td><strong>Main Attributes</strong></td>
+            <td>Text (tweet content), Sentiment Label (Positive / Neutral / Negative), Negative Reasons</td>
+        </tr>
+        <tr>
+            <td><strong>Target</strong></td>
+            <td>Classify tweet content as positive, negative, or neutral based on underlying textual patterns</td>
+        </tr>
+    </table>
+
+    <!-- ═══════════════════════ 5. SYSTEM ARCHITECTURE ═══════════════════════ -->
+    <div class="page-break"></div>
+    <h1>5. System Architecture</h1>
+    <p>The system follows a linear pipeline architecture from user input to prediction output:</p>
+
+    <div class="arch-flow">
+        <div class="arch-box">User Input<br><small>(Raw Text)</small></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box">Text<br>Preprocessing</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box">TF-IDF<br>Vectorization</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box">ML Model<br>Prediction</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box">Sentiment<br>Output</div>
+    </div>
+
+    <table>
+        <tr>
+            <th>Stage</th>
+            <th>Description</th>
+        </tr>
+        <tr>
+            <td><strong>User Input</strong></td>
+            <td>Raw text input provided by the user via the Streamlit interface.</td>
+        </tr>
+        <tr>
+            <td><strong>Text Preprocessing</strong></td>
+            <td>Lowercasing, removing noise (URLs, mentions, hashtags), tokenization, removing stopwords, and
+                lemmatization.</td>
+        </tr>
+        <tr>
+            <td><strong>TF-IDF Vectorization</strong></td>
+            <td>Converting text into numerical TF-IDF feature vectors (utilizing unigrams and bigrams).</td>
+        </tr>
+        <tr>
+            <td><strong>ML Model</strong></td>
+            <td>Predicting sentiment class using the trained classification model (Logistic Regression, Naive Bayes, or
+                SVM).</td>
+        </tr>
+        <tr>
+            <td><strong>Output</strong></td>
+            <td>Returning the final sentiment label and confidence score on the dashboard.</td>
+        </tr>
+    </table>
+
+    <!-- ═══════════════════════ 6. DATA PREPROCESSING ═══════════════════════ -->
+    <h1>6. Data Preprocessing</h1>
+    <p>Raw tweet text is noisy and unstructured. The following preprocessing steps are applied:</p>
+    <ol>
+        <li><strong>Text Normalization:</strong> Converted all text to lowercase for uniformity.</li>
+        <li><strong>Noise Removal:</strong> Removed URLs, user mentions (<code>@username</code>), hashtags, and special
+            characters using regular expressions.</li>
+        <li><strong>Tokenization &amp; Stopwords Removal:</strong> Broke down text into individual words (tokens) and
+            removed common, less meaningful words (e.g., "the", "is", "in").</li>
+        <li><strong>Lemmatization:</strong> Reduced words to their base or dictionary form (e.g., "running" → "run",
+            "better" → "good") to ensure consistency.</li>
+        <li><strong>Feature Extraction:</strong> Applied TF-IDF (Term Frequency-Inverse Document Frequency)
+            Vectorization using unigrams and bigrams to convert cleaned text into numerical feature vectors suitable for
+            machine learning models.</li>
+    </ol>
+
+    <!-- ═══════════════════════ 7. EDA ═══════════════════════ -->
+    <div class="page-break"></div>
+    <h1>7. Exploratory Data Analysis (EDA)</h1>
+    <p>Comprehensive EDA was performed to understand the underlying patterns in the dataset. Over 10 visualizations were
+        generated:</p>
+
+    <h2>7.1 Sentiment Distribution</h2>
+    <div class="figure no-break">
+        <img src="charts/sentiment_distribution.png" alt="Sentiment Distribution">
+        <div class="figure-caption">Figure 1: Distribution of Positive, Negative, and Neutral sentiment in the dataset.
+        </div>
+    </div>
+
+    <h2>7.2 Airline-wise Sentiment Breakdown</h2>
+    <div class="figure no-break">
+        <img src="charts/airline_sentiment.png" alt="Airline Sentiment">
+        <div class="figure-caption">Figure 2: Sentiment breakdown by airline.</div>
+    </div>
+
+    <h2>7.3 Tweet Length Distribution</h2>
+    <div class="figure no-break">
+        <img src="charts/tweet_length_distribution.png" alt="Tweet Length Distribution">
+        <div class="figure-caption">Figure 3: Distribution of tweet lengths across the dataset.</div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <h2>7.4 Negative Feedback Reasons</h2>
+    <div class="figure no-break">
+        <img src="charts/negative_reasons.png" alt="Negative Reasons">
+        <div class="figure-caption">Figure 4: Most common reasons for negative sentiment.</div>
+    </div>
+
+    <h2>7.5 Word Clouds</h2>
+    <p>Word clouds were generated for each sentiment category to visualize the most frequently used words:</p>
+    <div class="figure-grid-3 no-break">
+        <div class="figure">
+            <img src="charts/wordcloud_positive.png" alt="Positive Word Cloud">
+            <div class="figure-caption">Figure 5a: Positive</div>
+        </div>
+        <div class="figure">
+            <img src="charts/wordcloud_negative.png" alt="Negative Word Cloud">
+            <div class="figure-caption">Figure 5b: Negative</div>
+        </div>
+        <div class="figure">
+            <img src="charts/wordcloud_neutral.png" alt="Neutral Word Cloud">
+            <div class="figure-caption">Figure 5c: Neutral</div>
+        </div>
+    </div>
+
+    <h2>7.6 Top Bigrams</h2>
+    <div class="figure no-break">
+        <img src="charts/top_bigrams.png" alt="Top Bigrams">
+        <div class="figure-caption">Figure 6: Most frequent two-word combinations (bigrams) in the corpus.</div>
+    </div>
+
+    <!-- ═══════════════════════ 8. MODEL BUILDING ═══════════════════════ -->
+    <div class="page-break"></div>
+    <h1>8. Model Building</h1>
+    <p>Three distinct classification algorithms were trained on the TF-IDF feature vectors and compared:</p>
+
+    <table>
+        <tr>
+            <th>Model</th>
+            <th>Description</th>
+        </tr>
+        <tr>
+            <td><strong>Logistic Regression</strong></td>
+            <td>An efficient linear classifier for text data that provides probability-based outputs for each class.
+                Well-suited for high-dimensional sparse data like TF-IDF vectors.</td>
+        </tr>
+        <tr>
+            <td><strong>Naive Bayes</strong></td>
+            <td>A probabilistic classifier based on Bayes' theorem, well-suited for high-dimensional text datasets due
+                to its assumption of feature independence.</td>
+        </tr>
+        <tr>
+            <td><strong>Linear SVM</strong></td>
+            <td>A powerful classifier that finds the optimal hyperplane for separating classes, highly effective for
+                finding linear decision boundaries in NLP tasks.</td>
+        </tr>
+    </table>
+    <p><strong>Note:</strong> TF-IDF Vectorization (unigrams + bigrams) is used for feature extraction before applying
+        all three models.</p>
+
+    <!-- ═══════════════════════ 9. MODEL EVALUATION ═══════════════════════ -->
+    <h1>9. Model Evaluation &amp; Results</h1>
+    <p>The models were evaluated using <strong>Accuracy</strong>, <strong>F1-Score (weighted)</strong>, and
+        <strong>Confusion Matrices</strong>.</p>
+
+    <h2>9.1 Performance Comparison</h2>
+    <table class="results-table">
+        <tr>
+            <th>Model</th>
+            <th>Accuracy (%)</th>
+            <th>F1-Score (%)</th>
+            <th>Rank</th>
+        </tr>
+        <tr class="best-row">
+            <td>Logistic Regression</td>
+            <td>77.63</td>
+            <td>76.33</td>
+            <td>🥇 Best</td>
+        </tr>
+        <tr>
+            <td>Linear SVM</td>
+            <td>76.57</td>
+            <td>76.10</td>
+            <td>🥈 2nd</td>
+        </tr>
+        <tr>
+            <td>Naive Bayes</td>
+            <td>73.70</td>
+            <td>69.75</td>
+            <td>🥉 3rd</td>
+        </tr>
+    </table>
+
+    <p><strong>Best Model: Logistic Regression</strong> achieved the highest accuracy of <strong>77.63%</strong> and an
+        F1-Score of <strong>76.33%</strong>.</p>
+
+    <h2>9.2 Model Comparison Chart</h2>
+    <div class="figure no-break">
+        <img src="charts/model_comparison.png" alt="Model Comparison">
+        <div class="figure-caption">Figure 7: Accuracy and F1-Score comparison across all three models.</div>
+    </div>
+
+    <h2>9.3 Confusion Matrices</h2>
+    <div class="cm-container no-break">
+        <img src="charts/confusion_matrices.png" alt="Confusion Matrices">
+        <div class="figure-caption">Figure 8: Confusion matrices for Logistic Regression, Naive Bayes, and Linear SVM.
+        </div>
+    </div>
+
+    <!-- ═══════════════════════ 10. DASHBOARD ═══════════════════════ -->
+    <div class="page-break"></div>
+    <h1>10. Dashboard Features</h1>
+    <p>The Streamlit web application provides a 3-tab interactive dashboard:</p>
+
+    <table>
+        <tr>
+            <th>Tab</th>
+            <th>Functionality</th>
+        </tr>
+        <tr>
+            <td><strong>📊 EDA Dashboard</strong></td>
+            <td>Displays all generated visualizations including sentiment distribution, airline breakdowns, word clouds,
+                bigrams, and tweet length analysis.</td>
+        </tr>
+        <tr>
+            <td><strong>🔍 Analyze Sentiment</strong></td>
+            <td>Allows users to input custom text and receive real-time sentiment predictions along with confidence
+                scores.</td>
+        </tr>
+        <tr>
+            <td><strong>📈 Model Performance</strong></td>
+            <td>Showcases the comparative performance of the 3 ML models, including accuracy metrics, confusion
+                matrices, and technical implementation details.</td>
+        </tr>
+    </table>
+
+    <!-- ═══════════════════════ 11. RESULTS & DISCUSSION ═══════════════════════ -->
+    <h1>11. Results &amp; Discussion</h1>
+    <p>
+        The system successfully analyzes and classifies Twitter sentiment based on text patterns. By comparing multiple
+        algorithms, the optimal model (<strong>Logistic Regression</strong>) provides highly reliable predictions for
+        social media text with an accuracy of <strong>77.63%</strong>. The generated EDA charts provide deep, actionable
+        insights into airline customer feedback. Key findings include:
+    </p>
+    <ul>
+        <li>Negative sentiment dominates the dataset, reflecting the nature of customer complaint-driven social media
+            data.</li>
+        <li>Logistic Regression outperforms both Naive Bayes and SVM for this particular dataset.</li>
+        <li>The TF-IDF approach with bigrams captures meaningful phrase-level patterns in tweets.</li>
+        <li>The 3-tab Streamlit dashboard highly improves usability, transparency, and user interaction for both
+            technical and non-technical users.</li>
+    </ul>
+
+    <!-- ═══════════════════════ 12. CONCLUSION ═══════════════════════ -->
+    <h1>12. Conclusion</h1>
+    <p>
+        This mini-project successfully develops an end-to-end sentiment analysis system using machine learning and NLP.
+        It effectively cleans unstructured social media data, classifies tweet sentiment, and compares multiple
+        predictive models. The interactive Streamlit dashboard provides a complete, user-friendly solution for real-time
+        text analysis and insight visualization. The project covers all major DSBDA concepts including data collection,
+        preprocessing, EDA, feature engineering, classification, model evaluation, and deployment.
+    </p>
+
+    <!-- ═══════════════════════ 13. FUTURE SCOPE ═══════════════════════ -->
+    <h1>13. Future Scope</h1>
+    <ul>
+        <li>Implement advanced deep learning or transformer models like <strong>BERT</strong> for deeper contextual
+            understanding.</li>
+        <li>Integrate a live <strong>Twitter/X API</strong> for real-time stream processing and sentiment tracking.</li>
+        <li>Expand dataset to include <strong>multi-lingual support</strong>.</li>
+        <li>Deploy the application to a cloud platform (e.g., <strong>AWS, Heroku, or Vercel</strong>) for wider
+            accessibility.</li>
+        <li>Add aspect-based sentiment analysis to identify sentiment toward specific service attributes.</li>
+    </ul>
+
+    <!-- ═══════════════════════ 14. REFERENCES ═══════════════════════ -->
+    <h1>14. References</h1>
+    <ol class="ref-list">
+        <li>Twitter US Airline Sentiment Dataset — Crowdflower / Kaggle</li>
+        <li>Scikit-learn Documentation — <a href="https://scikit-learn.org/stable/">https://scikit-learn.org/stable/</a>
+        </li>
+        <li>Streamlit Documentation — <a href="https://docs.streamlit.io/">https://docs.streamlit.io/</a></li>
+        <li>NLTK (Natural Language Toolkit) Documentation — <a href="https://www.nltk.org/">https://www.nltk.org/</a>
+        </li>
+        <li>Python Software Foundation — <a href="https://www.python.org/">https://www.python.org/</a></li>
+    </ol>
+
+    <!-- ═══════════════════════ 15. CODE STRUCTURE ═══════════════════════ -->
+    <h1>15. Code &amp; Visualization Structure</h1>
+
+    <table>
+        <tr>
+            <th>File / Directory</th>
+            <th>Purpose</th>
+        </tr>
+        <tr>
+            <td><code>preprocessing.py</code></td>
+            <td>Handles the NLP text cleaning pipeline (lowercasing, noise removal, stopwords, lemmatization).</td>
+        </tr>
+        <tr>
+            <td><code>train_model.py</code></td>
+            <td>Script to generate EDA charts, train the ML models, and save the best model and vectorizer as pickle
+                files (<code>.pkl</code>).</td>
+        </tr>
+        <tr>
+            <td><code>app.py</code></td>
+            <td>The main Streamlit web application that serves the 3-tab dashboard (EDA Dashboard, Analyze Sentiment,
+                Model Performance).</td>
+        </tr>
+        <tr>
+            <td><code>chatbot.py</code></td>
+            <td>An additional conversational AI interface component.</td>
+        </tr>
+        <tr>
+            <td><code>charts/</code></td>
+            <td>Directory containing 10 dynamically generated EDA visualization charts.</td>
+        </tr>
+        <tr>
+            <td><code>model.pkl</code></td>
+            <td>Serialized trained ML model (best performer).</td>
+        </tr>
+        <tr>
+            <td><code>vectorizer.pkl</code></td>
+            <td>Serialized TF-IDF vectorizer for text transformation.</td>
+        </tr>
+        <tr>
+            <td><code>label_map.pkl</code></td>
+            <td>Serialized label encoding map.</td>
+        </tr>
+        <tr>
+            <td><code>model_results.json</code></td>
+            <td>JSON file containing model comparison results.</td>
+        </tr>
+    </table>
+
+    <div class="print-footer">
+
+    </div>
+
+</body>
+
+</html>

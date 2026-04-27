@@ -1,0 +1,69 @@
+{
+  "best_model": "Logistic Regression",
+  "best_accuracy": 77.62978142076503,
+  "models": {
+    "Logistic Regression": {
+      "accuracy": 77.63,
+      "f1_score": 76.33,
+      "confusion_matrix": [
+        [
+          1710,
+          90,
+          35
+        ],
+        [
+          285,
+          301,
+          34
+        ],
+        [
+          128,
+          83,
+          262
+        ]
+      ]
+    },
+    "Naive Bayes": {
+      "accuracy": 73.7,
+      "f1_score": 69.75,
+      "confusion_matrix": [
+        [
+          1786,
+          32,
+          17
+        ],
+        [
+          426,
+          163,
+          31
+        ],
+        [
+          221,
+          43,
+          209
+        ]
+      ]
+    },
+    "Linear SVM": {
+      "accuracy": 76.57,
+      "f1_score": 76.1,
+      "confusion_matrix": [
+        [
+          1622,
+          158,
+          55
+        ],
+        [
+          232,
+          333,
+          55
+        ],
+        [
+          98,
+          88,
+          287
+        ]
+      ]
+    }
+  }
+}

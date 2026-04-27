@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DSBDA Presentation — Twitter Sentiment Analysis</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+body{font-family:'Inter',sans-serif;background:#0F172A;color:#E2E8F0;overflow:hidden;height:100vh}
+.slide{display:none;flex-direction:column;justify-content:center;align-items:center;height:100vh;padding:60px 80px;position:relative;animation:fadeIn .5s ease}
+.slide.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* Navigation */
+.nav{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:100;background:rgba(30,41,59,.9);padding:12px 24px;border-radius:99px;border:1px solid #334155;backdrop-filter:blur(10px)}
+.nav button{background:linear-gradient(135deg,#1DA1F2,#7C3AED);border:none;color:#fff;padding:10px 20px;border-radius:99px;cursor:pointer;font-weight:600;font-size:.9rem;transition:all .3s}
+.nav button:hover{transform:scale(1.05);box-shadow:0 4px 20px rgba(29,161,242,.4)}
+.nav button:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.slide-counter{color:#94A3B8;font-size:.85rem;display:flex;align-items:center;padding:0 12px}
+.progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,#1DA1F2,#7C3AED,#F472B6);transition:width .4s ease;z-index:100}
+
+/* Slide styles */
+.slide-title{font-size:3rem;font-weight:800;background:linear-gradient(135deg,#1DA1F2,#7C3AED,#F472B6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:12px;line-height:1.2}
+.slide-subtitle{font-size:1.3rem;color:#94A3B8;text-align:center;margin-bottom:30px;font-weight:400}
+.content-box{background:linear-gradient(135deg,#1E293B,#334155);border:1px solid #475569;border-radius:20px;padding:30px 36px;max-width:900px;width:100%;margin:10px 0}
+.content-box h2{font-size:1.6rem;color:#1DA1F2;margin-bottom:16px;font-weight:700}
+.content-box ul{list-style:none;padding:0}
+.content-box li{padding:8px 0;font-size:1.05rem;color:#CBD5E1;display:flex;align-items:flex-start;gap:10px;line-height:1.5}
+.content-box li::before{content:'▸';color:#7C3AED;font-weight:bold;flex-shrink:0}
+.badge{display:inline-block;padding:4px 14px;border-radius:99px;font-size:.8rem;font-weight:700}
+.badge-blue{background:rgba(29,161,242,.15);border:1px solid #1DA1F2;color:#60A5FA}
+.badge-green{background:rgba(16,185,129,.15);border:1px solid #10B981;color:#34D399}
+.badge-red{background:rgba(239,68,68,.15);border:1px solid #EF4444;color:#F87171}
+.badge-purple{background:rgba(124,58,237,.15);border:1px solid #7C3AED;color:#A78BFA}
+
+/* Grid layouts */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1000px;width:100%}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;max-width:1000px;width:100%}
+.card{background:linear-gradient(135deg,#1E293B,#334155);border:1px solid #475569;border-radius:16px;padding:24px;text-align:center;transition:transform .3s}
+.card:hover{transform:translateY(-4px)}
+.card h3{color:#1DA1F2;margin-bottom:8px;font-size:1.1rem}
+.card p{color:#94A3B8;font-size:.95rem;line-height:1.5}
+.card .big-num{font-size:2.5rem;font-weight:800;background:linear-gradient(135deg,#1DA1F2,#60A5FA);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+/* Architecture flow */
+.arch{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:20px 0}
+.arch-box{background:linear-gradient(135deg,#1E293B,#334155);border:1.5px solid #1DA1F2;border-radius:12px;padding:16px 22px;text-align:center;font-weight:600;color:#60A5FA;min-width:120px;font-size:.95rem}
+.arch-arrow{font-size:1.5rem;color:#7C3AED}
+
+/* Table */
+.results-table{width:100%;border-collapse:collapse;max-width:800px;margin:16px auto}
+.results-table th{background:linear-gradient(135deg,#1DA1F2,#7C3AED);color:#fff;padding:14px 20px;text-align:center;font-size:1rem}
+.results-table td{padding:12px 20px;text-align:center;border-bottom:1px solid #334155;font-size:1rem;color:#CBD5E1}
+.results-table tr:hover{background:rgba(29,161,242,.08)}
+.results-table .winner{background:rgba(16,185,129,.12);font-weight:700;color:#34D399}
+
+/* Image grid */
+.img-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:900px;width:100%}
+.img-grid img,.chart-img{max-width:100%;border-radius:12px;border:1px solid #334155}
+.img-caption{text-align:center;color:#64748B;font-size:.85rem;margin-top:6px;font-style:italic}
+
+/* Cover specific */
+.cover-badge{font-size:.9rem;letter-spacing:3px;text-transform:uppercase;color:#7C3AED;font-weight:600;margin-bottom:8px}
+.cover-name{font-size:1.15rem;color:#94A3B8;margin-top:20px}
+.cover-meta{display:flex;gap:30px;margin-top:12px;font-size:.95rem;color:#64748B}
+
+/* Key highlight */
+.highlight-row{display:flex;gap:20px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.highlight-item{background:linear-gradient(135deg,#1E293B,#334155);border:1px solid #475569;border-radius:14px;padding:20px 28px;text-align:center}
+.highlight-item .val{font-size:2rem;font-weight:800;color:#1DA1F2}
+.highlight-item .lbl{color:#94A3B8;font-size:.85rem;margin-top:4px}
+
+/* Kbd hint */
+.kbd-hint{position:fixed;bottom:30px;right:40px;color:#475569;font-size:.75rem;z-index:99}
+kbd{background:#1E293B;border:1px solid #334155;border-radius:4px;padding:2px 8px;font-size:.75rem;color:#64748B}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- ========== SLIDE 1: COVER ========== -->
+<div class="slide active" id="s1">
+  <div class="cover-badge">DSBDA Mini Project</div>
+  <div class="slide-title" style="font-size:3.2rem">🐦 Twitter Sentiment<br>Analysis System</div>
+  <div class="slide-subtitle">Using Machine Learning & Natural Language Processing</div>
+  <div style="margin-top:20px;text-align:center">
+    <div class="cover-name"><strong>Ajit Kolhatkar</strong> — Roll No: TIB29</div>
+    <div class="cover-meta">
+      <span>📚 DSBDA</span>
+      <span>🏛️ IIIT</span>
+      <span>📅 2025–2026</span>
+    </div>
+  </div>
+  <div style="margin-top:40px" class="highlight-row">
+    <div class="highlight-item"><div class="val">14K+</div><div class="lbl">Tweets Analyzed</div></div>
+    <div class="highlight-item"><div class="val">3</div><div class="lbl">ML Models</div></div>
+    <div class="highlight-item"><div class="val">77.6%</div><div class="lbl">Best Accuracy</div></div>
+    <div class="highlight-item"><div class="val">10+</div><div class="lbl">Visualizations</div></div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 2: PROBLEM & OBJECTIVES ========== -->
+<div class="slide" id="s2">
+  <div class="slide-title" style="font-size:2.4rem">Problem Statement & Objectives</div>
+  <div class="grid-2" style="margin-top:20px">
+    <div class="content-box">
+      <h2>❓ Problem</h2>
+      <ul>
+        <li>Customer feedback spreads rapidly on Twitter</li>
+        <li>Manual sentiment classification is slow and error-prone</li>
+        <li>Airlines need automated systems to monitor public opinion</li>
+        <li>Unstructured, noisy text data makes analysis challenging</li>
+      </ul>
+    </div>
+    <div class="content-box">
+      <h2>🎯 Objectives</h2>
+      <ul>
+        <li>Build end-to-end NLP pipeline for sentiment classification</li>
+        <li>Convert text to numerical features using TF-IDF</li>
+        <li>Perform comprehensive EDA with 10+ visualizations</li>
+        <li>Compare Logistic Regression, Naive Bayes & SVM</li>
+        <li>Develop interactive Streamlit dashboard</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 3: DATASET ========== -->
+<div class="slide" id="s3">
+  <div class="slide-title" style="font-size:2.4rem">📊 Dataset Description</div>
+  <div class="slide-subtitle">Twitter US Airline Sentiment — Kaggle / Crowdflower</div>
+  <div class="grid-3" style="margin-top:10px">
+    <div class="card"><div class="big-num">14,640</div><h3>Total Tweets</h3><p>Labeled airline feedback from Twitter</p></div>
+    <div class="card"><div class="big-num">3</div><h3>Sentiment Classes</h3><p>Positive, Neutral, Negative</p></div>
+    <div class="card"><div class="big-num">6</div><h3>Airlines Covered</h3><p>United, US Airways, Delta, Southwest, American, Virgin America</p></div>
+  </div>
+  <div class="content-box" style="margin-top:16px;max-width:700px">
+    <h2>Key Attributes</h2>
+    <ul>
+      <li><strong>text</strong> — Raw tweet content</li>
+      <li><strong>airline_sentiment</strong> — Target label (positive / neutral / negative)</li>
+      <li><strong>airline</strong> — Airline being referenced</li>
+      <li><strong>negativereason</strong> — Reason for negative feedback</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== SLIDE 4: ARCHITECTURE ========== -->
+<div class="slide" id="s4">
+  <div class="slide-title" style="font-size:2.4rem">⚙️ System Architecture</div>
+  <div class="slide-subtitle">End-to-End ML Pipeline</div>
+  <div class="arch">
+    <div class="arch-box">📝 Raw Text<br><small>User Input</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">🧹 Preprocessing<br><small>Clean + Lemmatize</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">📐 TF-IDF<br><small>Vectorization</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">🧠 ML Model<br><small>Classification</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">✅ Sentiment<br><small>Output + Score</small></div>
+  </div>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="content-box">
+      <h2>🧹 Preprocessing Pipeline</h2>
+      <ul>
+        <li>Lowercase conversion</li>
+        <li>URL, @mention, hashtag removal (Regex)</li>
+        <li>Tokenization & stopword removal (NLTK)</li>
+        <li>Lemmatization (WordNet)</li>
+      </ul>
+    </div>
+    <div class="content-box">
+      <h2>📐 Feature Extraction</h2>
+      <ul>
+        <li><strong>Method:</strong> TF-IDF Vectorizer</li>
+        <li><strong>Max Features:</strong> 5,000</li>
+        <li><strong>N-grams:</strong> Unigrams + Bigrams</li>
+        <li><strong>Max DF:</strong> 0.7 &nbsp;|&nbsp; <strong>Min DF:</strong> 5</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 5: EDA HIGHLIGHTS ========== -->
+<div class="slide" id="s5">
+  <div class="slide-title" style="font-size:2.4rem">📈 Exploratory Data Analysis</div>
+  <div class="slide-subtitle">Key Insights from 10+ Visualizations</div>
+  <div class="img-grid" style="margin-top:10px">
+    <div><img src="charts/sentiment_distribution.png" class="chart-img"><div class="img-caption">Sentiment Distribution — Negative tweets dominate (~63%)</div></div>
+    <div><img src="charts/airline_sentiment.png" class="chart-img"><div class="img-caption">Airline-wise Breakdown — United & US Airways most negative</div></div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 6: MORE EDA ========== -->
+<div class="slide" id="s6">
+  <div class="slide-title" style="font-size:2.4rem">☁️ Word Clouds & Bigrams</div>
+  <div class="grid-3" style="margin-top:16px">
+    <div><img src="charts/wordcloud_negative.png" class="chart-img" style="max-height:200px"><div class="img-caption">😡 Negative</div></div>
+    <div><img src="charts/wordcloud_neutral.png" class="chart-img" style="max-height:200px"><div class="img-caption">😐 Neutral</div></div>
+    <div><img src="charts/wordcloud_positive.png" class="chart-img" style="max-height:200px"><div class="img-caption">😊 Positive</div></div>
+  </div>
+  <div class="img-grid" style="margin-top:16px;max-width:900px">
+    <div><img src="charts/negative_reasons.png" class="chart-img"><div class="img-caption">Top Negative Reasons</div></div>
+    <div><img src="charts/top_bigrams.png" class="chart-img"><div class="img-caption">Top Bigrams by Sentiment</div></div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 7: MODEL RESULTS ========== -->
+<div class="slide" id="s7">
+  <div class="slide-title" style="font-size:2.4rem">🏆 Model Evaluation & Results</div>
+  <table class="results-table" style="margin-top:20px">
+    <tr><th>Model</th><th>Accuracy (%)</th><th>F1-Score (%)</th><th>Rank</th></tr>
+    <tr class="winner"><td>🥇 Logistic Regression</td><td>77.63</td><td>76.33</td><td>Best</td></tr>
+    <tr><td>🥈 Linear SVM</td><td>76.57</td><td>76.10</td><td>2nd</td></tr>
+    <tr><td>🥉 Naive Bayes</td><td>73.70</td><td>69.75</td><td>3rd</td></tr>
+  </table>
+  <div class="img-grid" style="margin-top:16px">
+    <div><img src="charts/model_comparison.png" class="chart-img"><div class="img-caption">Accuracy & F1-Score Comparison</div></div>
+    <div><img src="charts/confusion_matrices.png" class="chart-img"><div class="img-caption">Confusion Matrices — All Models</div></div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 8: DASHBOARD ========== -->
+<div class="slide" id="s8">
+  <div class="slide-title" style="font-size:2.4rem">🖥️ Interactive Dashboard</div>
+  <div class="slide-subtitle">4-Tab Streamlit Web Application</div>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card" style="text-align:left">
+      <h3>📊 Tab 1: EDA Dashboard</h3>
+      <p>All 10+ visualizations — sentiment distribution, airline breakdowns, word clouds, bigrams, tweet length analysis</p>
+    </div>
+    <div class="card" style="text-align:left">
+      <h3>🔍 Tab 2: Analyze Sentiment</h3>
+      <p>Real-time text input → AI prediction with confidence scores and probability breakdown</p>
+    </div>
+    <div class="card" style="text-align:left">
+      <h3>📈 Tab 3: Model Performance</h3>
+      <p>Model comparison table, confusion matrices, technical details, DSBDA concepts applied</p>
+    </div>
+    <div class="card" style="text-align:left">
+      <h3>🤖 Tab 4: AI Chatbot</h3>
+      <p>SentiBot — conversational AI interface for interactive sentiment analysis with NLP explanations</p>
+    </div>
+  </div>
+  <div class="content-box" style="margin-top:16px;max-width:700px">
+    <h2>🚀 How to Run</h2>
+    <ul>
+      <li><code style="background:#334155;padding:2px 8px;border-radius:4px;color:#60A5FA">python train_model.py</code> — Train models & generate charts</li>
+      <li><code style="background:#334155;padding:2px 8px;border-radius:4px;color:#60A5FA">streamlit run app.py</code> — Launch the dashboard</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== SLIDE 9: TECH STACK & CONCEPTS ========== -->
+<div class="slide" id="s9">
+  <div class="slide-title" style="font-size:2.4rem">🛠️ Technologies & DSBDA Concepts</div>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="content-box">
+      <h2>🐍 Tech Stack</h2>
+      <ul>
+        <li><span class="badge badge-blue">Python 3</span> — Core language</li>
+        <li><span class="badge badge-green">Scikit-learn</span> — ML models & TF-IDF</li>
+        <li><span class="badge badge-purple">NLTK</span> — Text preprocessing & NLP</li>
+        <li><span class="badge badge-red">Streamlit</span> — Web dashboard</li>
+        <li><span class="badge badge-blue">Matplotlib + Seaborn</span> — Visualizations</li>
+        <li><span class="badge badge-green">Pandas + NumPy</span> — Data manipulation</li>
+      </ul>
+    </div>
+    <div class="content-box">
+      <h2>📚 DSBDA Concepts Applied</h2>
+      <ul>
+        <li><strong>Data Collection</strong> — Twitter dataset (14K+ tweets)</li>
+        <li><strong>Data Cleaning</strong> — Missing values, text normalization</li>
+        <li><strong>EDA</strong> — 10+ charts and statistical analysis</li>
+        <li><strong>Feature Engineering</strong> — TF-IDF with n-grams</li>
+        <li><strong>Classification</strong> — 3 ML algorithms compared</li>
+        <li><strong>Model Evaluation</strong> — Accuracy, F1, Confusion Matrix</li>
+        <li><strong>Deployment</strong> — Interactive web dashboard</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 10: CONCLUSION ========== -->
+<div class="slide" id="s10">
+  <div class="slide-title" style="font-size:2.4rem">✅ Conclusion & Future Scope</div>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="content-box">
+      <h2>📌 Key Findings</h2>
+      <ul>
+        <li>Negative sentiment dominates airline Twitter data (~63%)</li>
+        <li>Logistic Regression outperforms NB & SVM at <strong>77.63%</strong></li>
+        <li>TF-IDF with bigrams captures meaningful phrase-level patterns</li>
+        <li>Customer service & late flights are top complaint reasons</li>
+        <li>Interactive dashboard enhances usability for all users</li>
+      </ul>
+    </div>
+    <div class="content-box">
+      <h2>🔮 Future Scope</h2>
+      <ul>
+        <li>Deep learning models (BERT, Transformers)</li>
+        <li>Live Twitter/X API integration for real-time analysis</li>
+        <li>Multi-lingual sentiment support</li>
+        <li>Cloud deployment (AWS / Heroku / Vercel)</li>
+        <li>Aspect-based sentiment analysis</li>
+      </ul>
+    </div>
+  </div>
+  <div style="margin-top:30px;text-align:center">
+    <div class="slide-title" style="font-size:2rem">🙏 Thank You!</div>
+    <div class="slide-subtitle">Questions? — Ajit Kolhatkar | TIB29 | DSBDA Mini Project</div>
+  </div>
+</div>
+
+<!-- ========== NAVIGATION ========== -->
+<div class="nav">
+  <button id="prevBtn" onclick="changeSlide(-1)">← Prev</button>
+  <span class="slide-counter" id="counter">1 / 10</span>
+  <button id="nextBtn" onclick="changeSlide(1)">Next →</button>
+</div>
+<div class="kbd-hint">Use <kbd>←</kbd> <kbd>→</kbd> arrow keys or <kbd>Space</kbd> to navigate</div>
+
+<script>
+let current=0;
+const slides=document.querySelectorAll('.slide');
+const total=slides.length;
+const progress=document.getElementById('progress');
+const counter=document.getElementById('counter');
+const prevBtn=document.getElementById('prevBtn');
+const nextBtn=document.getElementById('nextBtn');
+
+function showSlide(n){
+  slides[current].classList.remove('active');
+  current=n;
+  slides[current].classList.add('active');
+  progress.style.width=((current+1)/total*100)+'%';
+  counter.textContent=(current+1)+' / '+total;
+  prevBtn.disabled=current===0;
+  nextBtn.disabled=current===total-1;
+}
+function changeSlide(d){
+  let next=current+d;
+  if(next>=0&&next<total)showSlide(next);
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ')changeSlide(1);
+  if(e.key==='ArrowLeft')changeSlide(-1);
+  if(e.key==='Home')showSlide(0);
+  if(e.key==='End')showSlide(total-1);
+});
+showSlide(0);
+</script>
+</body>
+</html>
